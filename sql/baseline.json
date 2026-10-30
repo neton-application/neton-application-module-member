@@ -1,0 +1,38 @@
+{
+  "release": "1.0.0-beta",
+  "module": "member",
+  "fresh_install_only": true,
+  "dependencies": [
+    "system",
+    "infra",
+    "account"
+  ],
+  "baseline": [
+    {
+      "file": "V001__schema.sql",
+      "sha256": "5df0d411510c7d79ec0b413d0b4f4c5eb9661eb0b36f1b3884e943d318da79df"
+    },
+    {
+      "file": "V002__data.sql",
+      "sha256": "a390f632c26048952444118d699934402c35a89f46c90e96072dfe377196f329"
+    }
+  ],
+  "superseded": [
+    {
+      "name": "V001__baseline.sql",
+      "sha256": "e1a2d088f0ef68f56b3562ea0f52a3a06eebeb933ad102422a37b4406a88057c"
+    },
+    {
+      "name": "V002__member_login_devices.sql",
+      "sha256": "d5efae23c9325fb0c85797ffe5b95eb0e1fa3055d9b708f1b3ee0173894d2748"
+    },
+    {
+      "name": "V003__member_email.sql",
+      "sha256": "3366d868f1ff738b0b9f3133ce9e81168ad625daafc580e8565141ac71495b73"
+    },
+    {
+      "name": "V004__handoff_growth_to_member_profiles.sql",
+      "sha256": "f21ced34062bf67282d93a91938e42bf2b5aa8db48200289f5b9fb00a6a82831"
+    }
+  ]
+}
