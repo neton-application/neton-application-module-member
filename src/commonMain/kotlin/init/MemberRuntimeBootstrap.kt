@@ -18,9 +18,11 @@ object MemberRuntimeBootstrap {
         val memberLogic = ctx.get(MemberLogic::class)
 
         // 邀请码：自动加好友端口、邀请奖励由产品装配层 bind（privchat），未装配 = 仅记录来源。
+        val policy = ctx.getOrNull(port.MemberInvitePolicy::class) ?: port.MemberInvitePolicy()
         val inviteLogic = MemberInviteLogic(
             log = loggerFactory.get("logic.member-invite"),
             db = db,
+            policy = policy,
             invitePort = ctx.getOrNull(port.MemberInvitePort::class),
             rewardRegistry = ctx.getOrNull(port.MemberInviteRewardRegistry::class),
         )
@@ -37,7 +39,9 @@ object MemberRuntimeBootstrap {
                 log = loggerFactory.get("logic.member-invite"),
             ),
         )
-        extensions.addRequiredActionContributor(MemberInviteRequiredAction(inviteLogic, authPolicy))
+        if (policy.allowSupplementalBinding) {
+            extensions.addRequiredActionContributor(MemberInviteRequiredAction(inviteLogic, authPolicy))
+        }
 
         // 把本模块的配置定义登记进注册表。各模块各自登记，装配层不必知道谁有哪些配置。
         ctx.getOrNull(setting.SettingDefinitionRegistry::class)?.register(setting.MemberSettingKeys.definitions)

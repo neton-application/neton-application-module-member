@@ -32,6 +32,7 @@ class MemberInviteLogic(
     private val db: DbContext,
     private val invitePort: port.MemberInvitePort? = null,
     private val rewardRegistry: port.MemberInviteRewardRegistry? = null,
+    private val policy: port.MemberInvitePolicy = port.MemberInvitePolicy(),
 ) {
 
     // ─────────── 生成与校验 ───────────
@@ -78,6 +79,8 @@ class MemberInviteLogic(
         registerIdentifierMasked: String?,
         bindScene: Int,
     ): MemberInviteRecord {
+        if (bindScene != 1 && !policy.allowSupplementalBinding)
+            throw BadRequestException(MemberErrorCodes.INVITE_CODE_INVALID)
         // 自绑(码主填自己的码):记来源但**不算一次使用**,也**没有邀请人**。
         //
         // 「谁邀请了你」这个问题,码主没有答案——inviterUserId=null 是这条记录的事实,
@@ -186,6 +189,7 @@ class MemberInviteLogic(
 
     /** 注册后补填。已绑定 → 拒绝;成功返回 record。 */
     suspend fun bind(userId: Long, rawCode: String, registerMode: String, identifierMasked: String?): MemberInviteRecord {
+        if (!policy.allowSupplementalBinding) throw BadRequestException(MemberErrorCodes.INVITE_CODE_INVALID)
         if (myBinding(userId) != null) throw BadRequestException(MemberErrorCodes.INVITE_ALREADY_BOUND)
         val entity = validate(rawCode)
         val record = db.transaction {
