@@ -29,8 +29,7 @@ class MemberAddressLogic(
     }
 
     suspend fun update(userId: Long, request: UpdateAddressRequest) {
-        val existing = AddressTable.get(request.id)
-            ?.takeIf { it.userId == userId }
+        val existing = getById(userId, request.id)
             ?: throw NotFoundException(MemberErrorCodes.ADDRESS_NOT_FOUND)
 
         if (request.defaultStatus == 1) {
@@ -46,19 +45,20 @@ class MemberAddressLogic(
     }
 
     suspend fun delete(userId: Long, id: Long) {
-        val existing = AddressTable.get(id)
-            ?.takeIf { it.userId == userId }
+        val existing = getById(userId, id)
             ?: throw NotFoundException(MemberErrorCodes.ADDRESS_NOT_FOUND)
         AddressTable.destroy(existing.id)
     }
 
     suspend fun getById(userId: Long, id: Long): Address? {
-        return AddressTable.get(id)?.takeIf { it.userId == userId }
+        return AddressTable.oneWhere {
+            and(Address::id eq id, Address::userId eq userId, Address::deleted eq 0)
+        }
     }
 
     suspend fun listByUser(userId: Long): List<Address> {
         return AddressTable.query {
-            where { Address::userId eq userId }
+            where { and(Address::userId eq userId, Address::deleted eq 0) }
             orderBy(Address::defaultStatus.desc(), Address::id.desc())
         }.list()
     }
@@ -67,6 +67,7 @@ class MemberAddressLogic(
         return AddressTable.oneWhere {
             and(
                 Address::userId eq userId,
+                Address::deleted eq 0,
                 Address::defaultStatus eq 1
             )
         }
@@ -77,6 +78,7 @@ class MemberAddressLogic(
             where {
                 and(
                     Address::userId eq userId,
+                    Address::deleted eq 0,
                     Address::defaultStatus eq 1
                 )
             }
