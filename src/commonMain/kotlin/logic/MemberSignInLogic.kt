@@ -1,11 +1,9 @@
 package logic
 
 import dto.PageResponse
-import model.Account
 import model.MemberSignInConfig
 import model.MemberSignInRecord
 import model.MemberPointRecord
-import table.AccountTable
 import table.MemberSignInConfigTable
 import table.MemberSignInRecordTable
 import controller.admin.signin.dto.MemberSignInRecordVO
@@ -53,10 +51,6 @@ class MemberSignInLogic(
         configs?.get(setting.MemberSettingKeys.SIGN_IN_CYCLE_DAYS)
             ?: setting.MemberSettingKeys.SIGN_IN_CYCLE_DAYS.default
 
-    /** 周期到头后是否回绕。关闭时封顶在第 N 天，见 [MemberSettingKeys.SIGN_IN_CYCLE_ENABLED]。 */
-    private suspend fun cycleEnabled(): Boolean =
-        configs?.get(setting.MemberSettingKeys.SIGN_IN_CYCLE_ENABLED)
-            ?: setting.MemberSettingKeys.SIGN_IN_CYCLE_ENABLED.default
 
     companion object {
         /** 这个入口能读写的 key 前缀，同时也是它的权限边界。 */
@@ -213,8 +207,11 @@ class MemberSignInLogic(
 
         // 落在 1..cycle 内：配置只到第 N 天，越界就查不到配置、奖励恒为 0。
         // 回绕还是封顶由 cycle_enabled 决定，见 resolveRewardDay。
-        val cycle = cycleDays()
-        val nextDay = resolveRewardDay(summary.continuousDay, cycle, cycleEnabled())
+        val settings = configs?.snapshot(setting.MemberSettingKeys.CATEGORY)
+        val days = setting.MemberSettingKeys.SIGN_IN_CYCLE_DAYS
+        val enabled = setting.MemberSettingKeys.SIGN_IN_CYCLE_ENABLED
+        val cycle = settings?.get(days) ?: days.default
+        val nextDay = resolveRewardDay(summary.continuousDay, cycle, settings?.get(enabled) ?: enabled.default)
 
         // Find matching config for the day
         val config = MemberSignInConfigTable.oneWhere {
@@ -306,9 +303,7 @@ class MemberSignInLogic(
             .distinct()
             .takeIf { it.isNotEmpty() }
             ?.let { ids ->
-                AccountTable.query { where { Account::id `in` ids } }
-                    .list()
-                    .associate { it.id to it.nickname }
+                AccountDirectory.nicknames(ids)
             }
             ?: emptyMap()
 

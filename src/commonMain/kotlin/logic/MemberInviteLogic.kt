@@ -2,10 +2,8 @@ package logic
 
 import model.MemberInviteCode
 import model.MemberInviteRecord
-import model.Account
 import table.MemberInviteCodeTable
 import table.MemberInviteRecordTable
-import table.AccountTable
 import neton.database.api.DbContext
 import neton.database.dsl.*
 import neton.logging.Logger
@@ -60,8 +58,7 @@ class MemberInviteLogic(
         if (entity.maxUses > 0 && entity.usedCount >= entity.maxUses) throw BadRequestException(MemberErrorCodes.INVITE_CODE_INVALID)
         val owner = entity.ownerUserId
         if (owner != null) {
-            val inviter = AccountTable.get(owner)
-            if (inviter == null || inviter.status == 0) throw BadRequestException(MemberErrorCodes.INVITE_CODE_INVALID)
+            if (!AccountDirectory.canInvite(owner)) throw BadRequestException(MemberErrorCodes.INVITE_CODE_INVALID)
         }
         return entity
     }
